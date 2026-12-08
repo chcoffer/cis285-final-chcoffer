@@ -4,6 +4,34 @@ import * as z from 'zod'
 
 export const GROUP_INFORMATION_MAX = 10_000
 export const EXPENSE_NOTES_MAX = 5_000
+export const GROUP_MONTHLY_BUDGET_MAX = 10_000_000_00
+
+const groupMonthlyBudgetAmountSchema = z
+  .union([
+    z.literal('').transform(() => null),
+    z.number(),
+    z.string().transform((value, ctx) => {
+      if (!/^\d+$/.test(value)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'invalidNumber',
+        })
+        return z.NEVER
+      }
+      return Number(value)
+    }),
+  ])
+  .nullable()
+  .optional()
+  .transform((value) => value ?? null)
+  .refine(
+    (value) =>
+      value === null ||
+      (Number.isSafeInteger(value) &&
+        value > 0 &&
+        value <= GROUP_MONTHLY_BUDGET_MAX),
+    'monthlyBudgetAmountInvalid',
+  )
 
 export const groupFormSchema = z
   .object({
@@ -11,6 +39,7 @@ export const groupFormSchema = z
     information: z.string().max(GROUP_INFORMATION_MAX, 'max10000').optional(),
     currency: z.string().min(1, 'min1').max(5, 'max5'),
     currencyCode: z.union([z.string().length(3).nullish(), z.literal('')]), // ISO-4217 currency code
+    monthlyBudgetAmount: groupMonthlyBudgetAmountSchema,
     participants: z
       .array(
         z.object({
@@ -36,6 +65,7 @@ export const groupFormSchema = z
   })
 
 export type GroupFormValues = z.infer<typeof groupFormSchema>
+export type GroupFormInput = z.input<typeof groupFormSchema>
 
 const inputCoercedToNumber = z.union([
   z.number(),

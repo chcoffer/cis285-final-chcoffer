@@ -1,8 +1,16 @@
 import {
+  getLocalMonthKey,
   getRangeForPeriod,
   resolveStatsRange,
   STATS_PERIODS,
 } from './stats-range'
+
+describe('getLocalMonthKey', () => {
+  it('uses the calendar month in the local timezone', () => {
+    expect(getLocalMonthKey(new Date(2026, 11, 31, 23, 59))).toBe('2026-12')
+    expect(getLocalMonthKey(new Date(2027, 0, 1, 0, 1))).toBe('2027-01')
+  })
+})
 
 describe('getRangeForPeriod', () => {
   const now = new Date('2026-07-09T12:00:00')

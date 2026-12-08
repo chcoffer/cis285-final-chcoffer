@@ -37,6 +37,7 @@ import { getGroup } from '@/lib/api'
 import { defaultCurrencyList, getCurrency } from '@/lib/currency'
 import {
   GROUP_INFORMATION_MAX,
+  GroupFormInput,
   groupFormSchema,
   GroupFormValues,
 } from '@/lib/schemas'
@@ -71,7 +72,7 @@ export function GroupForm({
 }: Props) {
   const locale = useLocale()
   const t = useTranslations('GroupForm')
-  const form = useForm<GroupFormValues>({
+  const form = useForm<GroupFormInput, unknown, GroupFormValues>({
     resolver: zodResolver(groupFormSchema),
     defaultValues: group
       ? {
@@ -79,6 +80,7 @@ export function GroupForm({
           information: group.information ?? '',
           currency: group.currency ?? '',
           currencyCode: group.currencyCode ?? '',
+          monthlyBudgetAmount: group.monthlyBudgetAmount ?? null,
           participants: group.participants,
         }
       : {
@@ -86,6 +88,7 @@ export function GroupForm({
           information: '',
           currency: '',
           currencyCode: defaultCurrencyCode, // TODO: derive from the locale when not configured
+          monthlyBudgetAmount: null,
           participants: [
             { name: t('Participants.John') },
             { name: t('Participants.Jane') },
@@ -225,6 +228,39 @@ export function GroupForm({
                   </FormControl>
                   <FormDescription>
                     {t('CurrencyField.description')}
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="monthlyBudgetAmount"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{t('MonthlyBudgetField.label')}</FormLabel>
+                  <div className="flex items-baseline gap-2">
+                    <span>{form.watch('currency')}</span>
+                    <FormControl>
+                      <Input
+                        className="text-base max-w-[180px]"
+                        type="number"
+                        inputMode="numeric"
+                        min={1}
+                        max={10_000_000_00}
+                        step={1}
+                        placeholder={t('MonthlyBudgetField.placeholder')}
+                        name={field.name}
+                        ref={field.ref}
+                        onBlur={field.onBlur}
+                        value={field.value ?? ''}
+                        onChange={(event) => field.onChange(event.target.value)}
+                      />
+                    </FormControl>
+                  </div>
+                  <FormDescription>
+                    {t('MonthlyBudgetField.description')}
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

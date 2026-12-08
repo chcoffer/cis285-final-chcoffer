@@ -32,6 +32,19 @@ export function getTotalGroupSpending(
   )
 }
 
+export function getMonthlyGroupSpending<
+  T extends { expenseDate: Date; isReimbursement: boolean; amount: number },
+>(expenses: T[], month: string): number {
+  return expenses.reduce((total, expense) => {
+    if (
+      expense.isReimbursement ||
+      expense.expenseDate.toISOString().slice(0, 7) !== month
+    )
+      return total
+    return total + expense.amount
+  }, 0)
+}
+
 export function getTotalActiveUserPaidFor(
   activeUserId: string | null,
   expenses: NonNullable<Awaited<ReturnType<typeof getGroupExpenses>>>,

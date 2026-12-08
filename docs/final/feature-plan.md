@@ -19,10 +19,14 @@
 - [src/app/groups/[groupId]/edit/edit-group.tsx](../../src/app/groups/[groupId]/edit/edit-group.tsx) — populate the changed form from `groups.getDetails` and refresh both group and Stats data after save.
 - [src/trpc/routers/groups/stats/overview.procedure.ts](../../src/trpc/routers/groups/stats/overview.procedure.ts) — accept the displayed local month and return budget and current-month spending fields.
 - [src/app/groups/[groupId]/stats/page.client.tsx](../../src/app/groups/[groupId]/stats/page.client.tsx) — pass the current local month into the overview query and render the new budget card.
+- [src/app/groups/[groupId]/stats/monthly-budget-card.tsx](../../src/app/groups/[groupId]/stats/monthly-budget-card.tsx) — render spent, budget, remaining/overage, progress, and the over-budget highlight.
 - [src/app/groups/[groupId]/stats/summary-stats.tsx](../../src/app/groups/[groupId]/stats/summary-stats.tsx) — optionally reuse shared card and metric presentation conventions for the budget card.
-- [src/lib/totals.ts](../../src/lib/totals.ts) — add a small helper that totals non-reimbursement expenses for an exact `YYYY-MM` month.
+- [src/app/groups/[groupId]/stats/stats-range.ts](../../src/app/groups/[groupId]/stats/stats-range.ts) — derive the current local month key for the Stats request.
+- [src/lib/totals.ts](../../src/lib/totals.ts) — add a helper that totals non-reimbursement expenses for an exact `YYYY-MM` month.
+- [src/lib/monthly-budget.ts](../../src/lib/monthly-budget.ts) — calculate remaining amount, overage, and progress from the stored budget and monthly spending.
 - [messages/en-US.json](../../messages/en-US.json) — add labels and over-budget text for the new Settings and Stats controls.
-- [src/lib/schemas.test.ts](../../src/lib/schemas.test.ts), [src/lib/totals.test.ts](../../src/lib/totals.test.ts), [src/lib/api.test.ts](../../src/lib/api.test.ts), and [src/app/groups/[groupId]/stats/stats-range.test.ts](../../src/app/groups/[groupId]/stats/stats-range.test.ts) — cover budget validation, month totals, persistence, and local month boundaries.
+- [scripts/seed-demo.ts](../../scripts/seed-demo.ts) and [package.json](../../package.json) — provide the idempotent `npm run seed:demo` demo dataset.
+- [src/lib/schemas.test.ts](../../src/lib/schemas.test.ts), [src/lib/totals.test.ts](../../src/lib/totals.test.ts), [src/lib/api.test.ts](../../src/lib/api.test.ts), [src/lib/monthly-budget.test.ts](../../src/lib/monthly-budget.test.ts), and [src/app/groups/[groupId]/stats/stats-range.test.ts](../../src/app/groups/[groupId]/stats/stats-range.test.ts) — cover budget validation, persistence, month totals, budget status, and local month boundaries.
 
 ## 3. Requirements
 
@@ -57,7 +61,7 @@ Add a nullable field to `Group`:
 monthlyBudgetAmount Int?
 ```
 
-The value is stored in minor units, such as cents or paise, alongside `currency` and `currencyCode`. No separate monthly history model is needed because the one requested value applies to every month until changed. Add the migration `20261208162344_add_group_monthly_budget` under [prisma/migrations/](../../prisma/migrations/) with `ALTER TABLE "Group" ADD COLUMN "monthlyBudgetAmount" INTEGER;`. It will be nullable so every existing group and every newly created group can remain valid.
+The value is stored in minor units, such as cents or paise, alongside `currency` and `currencyCode`. No separate monthly history model is needed because the one requested value applies to every month until changed. The migration generated with `npx prisma migrate dev --name chcoffer` is `20261208163345_chcoffer` under [prisma/migrations/](../../prisma/migrations/); it adds a nullable `INTEGER` column so every existing group remains valid.
 
 ### API
 
@@ -114,3 +118,13 @@ TRPC --> UI : {monthlyBudgetAmount, monthlySpending}
 UI -> UI : Render budget card and highlight if over
 @enduml
 ```
+
+## Test results
+
+| Requirement                                                                                 | Test                                                                           | Pass/fail |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ | --------- |
+| FR-01: Create, update, and clear a group budget                                             | `src/lib/api.test.ts`, `src/lib/schemas.test.ts`                               | PASS      |
+| FR-02: Reject non-positive, fractional, malformed, and over-limit values                    | `src/lib/schemas.test.ts`                                                      | PASS      |
+| FR-03: Sum the selected month only and exclude reimbursements; use the local calendar month | `src/lib/totals.test.ts`, `src/app/groups/[groupId]/stats/stats-range.test.ts` | PASS      |
+| FR-04: Distinguish under/equal/over-budget states and report capped progress and overage    | `src/lib/monthly-budget.test.ts`                                               | PASS      |
+| NFR-01: Preserve existing test and type correctness                                         | `npm test` (44 suites, 544 tests); `npm run check-types`                       | PASS      |
