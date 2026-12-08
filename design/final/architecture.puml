@@ -1,0 +1,42 @@
+@startuml architecture
+title Existing System Architecture
+
+package "Browser" {
+  component "Next.js Pages\n(src/app)" as Pages
+  component "Shared React Components\n(src/components)" as Components
+  component "tRPC React Client\n(src/trpc/client.tsx)" as TrpcClient
+}
+
+package "Next.js Server" {
+  component "tRPC HTTP Route\n(src/app/api/trpc/[trpc]/route.ts)" as TrpcRoute
+  package "tRPC API Layer\n(src/trpc/routers)" {
+    component "App Router\n(_app.ts)" as AppRouter
+    component "Groups Router\n(groups/index.ts)" as GroupsRouter
+    component "Expense Procedures\n(groups/expenses/*.procedure.ts)" as ExpenseProcedures
+  }
+  package "Shared Logic\n(src/lib)" {
+    component "Validation Schemas\n(schemas.ts)" as Schemas
+    component "Business API\n(api.ts)" as Api
+    component "Prisma Adapter\n(prisma.ts)" as PrismaAdapter
+  }
+}
+
+package "Database" {
+  component "Prisma ORM\n(prisma/schema.prisma)" as Prisma
+  database "PostgreSQL" as Postgres
+}
+
+Pages --> Components : renders
+Pages --> TrpcClient : queries / mutations
+Components --> TrpcClient : form actions
+TrpcClient --> TrpcRoute : HTTP /api/trpc
+TrpcRoute --> AppRouter : dispatches
+AppRouter --> GroupsRouter : groups.*
+GroupsRouter --> ExpenseProcedures : expenses.*
+ExpenseProcedures --> Schemas : validates input
+ExpenseProcedures --> Api : calls createExpense(...)
+Api --> PrismaAdapter : uses prisma
+PrismaAdapter --> Prisma : PrismaPg client
+Prisma --> Postgres : SQL
+
+@enduml

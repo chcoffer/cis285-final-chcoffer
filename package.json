@@ -75,6 +75,7 @@
     "next13-progressbar": "^1.2.2",
     "openai": "^7.28.0",
     "pg": "^8.23.1",
+    "plantuml": "^0.0.2",
     "prisma": "^7.10.0",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.0",
@@ -117,5 +118,8 @@
     "tailwindcss": "^4.3.2",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
+  },
+  "allowScripts": {
+    "plantuml@0.0.2": true
   }
 }
