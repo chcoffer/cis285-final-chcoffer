@@ -1,0 +1,26 @@
+@startuml
+actor User
+participant "GroupForm\nsrc/components/group-form.tsx" as UI
+participant "update procedure\nsrc/trpc/routers/groups/update.procedure.ts" as TRPC
+participant "API helper\nsrc/lib/api.ts" as API
+database PostgreSQL as DB
+
+User -> UI : Enter monthly budget and Save
+UI -> UI : Validate groupFormSchema
+UI -> TRPC : groups.update({groupId, groupFormValues})
+TRPC -> API : updateGroup(...)
+API -> DB : UPDATE Group SET monthlyBudgetAmount
+DB --> API : Updated group
+API --> TRPC : Group
+TRPC --> UI : success
+UI -> UI : Invalidate groups/stats queries
+
+User -> UI : Open Stats
+UI -> TRPC : groups.stats.overview({groupId, month})
+TRPC -> API : getGroup + getGroupExpenses
+API -> DB : SELECT group and expenses
+DB --> API : Group and expenses
+TRPC -> TRPC : Filter month; exclude reimbursements
+TRPC --> UI : {monthlyBudgetAmount, monthlySpending}
+UI -> UI : Render budget card and highlight if over
+@enduml

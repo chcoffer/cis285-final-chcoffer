@@ -20,6 +20,7 @@ export async function createGroup(groupFormValues: GroupFormValues) {
       information: groupFormValues.information,
       currency: groupFormValues.currency,
       currencyCode: groupFormValues.currencyCode,
+      monthlyBudgetAmount: groupFormValues.monthlyBudgetAmount,
       participants: {
         createMany: {
           data: groupFormValues.participants.map(({ name }) => ({
@@ -371,6 +372,7 @@ export async function updateGroup(
       information: groupFormValues.information,
       currency: groupFormValues.currency,
       currencyCode: groupFormValues.currencyCode,
+      monthlyBudgetAmount: groupFormValues.monthlyBudgetAmount,
       participants: {
         deleteMany: existingGroup.participants.filter(
           (p) => !groupFormValues.participants.some((p2) => p2.id === p.id),

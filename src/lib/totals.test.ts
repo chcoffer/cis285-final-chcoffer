@@ -4,6 +4,7 @@ import {
   filterExpensesByDateRange,
   getExpensesByCategory,
   getExpensesByMonth,
+  getMonthlyGroupSpending,
   getRecurringSpending,
   getSpendingByCategory,
   getSpendingByParticipant,
@@ -58,6 +59,41 @@ function splitExpense(
 
 const groceries = { id: 1, grouping: 'Food and Drink', name: 'Groceries' }
 const transport = { id: 2, grouping: 'Transportation', name: 'Car' }
+
+describe('getMonthlyGroupSpending', () => {
+  it('counts only the requested month and excludes reimbursements', () => {
+    const expenses = [
+      makeExpense({
+        expenseDate: new Date('2026-12-01T00:00:00Z'),
+        amount: 12500,
+      }),
+      makeExpense({
+        expenseDate: new Date('2026-12-15T00:00:00Z'),
+        amount: 4000,
+        isReimbursement: true,
+      }),
+      makeExpense({
+        expenseDate: new Date('2026-11-30T00:00:00Z'),
+        amount: 9000,
+      }),
+      makeExpense({
+        expenseDate: new Date('2027-01-01T00:00:00Z'),
+        amount: 7000,
+      }),
+    ]
+
+    expect(getMonthlyGroupSpending(expenses, '2026-12')).toBe(12500)
+  })
+
+  it('returns zero for a month with no qualifying expenses', () => {
+    expect(
+      getMonthlyGroupSpending(
+        [makeExpense({ expenseDate: new Date('2026-11-30T00:00:00Z') })],
+        '2026-12',
+      ),
+    ).toBe(0)
+  })
+})
 
 /** A seeded LCG, so a failing case is reproducible from the seed alone. */
 function makeRandom(seed: number) {

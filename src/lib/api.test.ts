@@ -1,13 +1,22 @@
-import { getGroupExpenses, updateExpense } from './api'
+import {
+  createGroup,
+  getGroupExpenses,
+  updateExpense,
+  updateGroup,
+} from './api'
 import { prisma } from './prisma'
-import { ExpenseFormValues } from './schemas'
+import { ExpenseFormValues, groupFormSchema } from './schemas'
 
 jest.mock('./prisma', () => ({
   prisma: {
     $transaction: jest.fn(),
     activity: { create: jest.fn() },
     expense: { findMany: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
-    group: { findUnique: jest.fn() },
+    group: {
+      create: jest.fn(),
+      findUnique: jest.fn(),
+      update: jest.fn(),
+    },
     recurringExpenseLink: { findMany: jest.fn() },
   },
 }))
@@ -16,6 +25,43 @@ let mockIdCount = 0
 jest.mock('./random', () => ({
   randomId: () => `random-id-${++mockIdCount}`,
 }))
+
+describe('group monthly budget persistence', () => {
+  const groupFormValues = groupFormSchema.parse({
+    name: 'Group',
+    currency: '$',
+    currencyCode: 'USD',
+    monthlyBudgetAmount: 25000,
+    participants: [{ name: 'Alex' }],
+  })
+
+  beforeEach(() => jest.clearAllMocks())
+
+  it('stores the monthly budget when creating a group', async () => {
+    await createGroup(groupFormValues)
+
+    expect(prisma.group.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ monthlyBudgetAmount: 25000 }),
+      }),
+    )
+  })
+
+  it('stores the monthly budget when updating a group', async () => {
+    jest.mocked(prisma.group.findUnique).mockResolvedValue({
+      id: 'group-1',
+      participants: [],
+    } as never)
+
+    await updateGroup('group-1', groupFormValues)
+
+    expect(prisma.group.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ monthlyBudgetAmount: 25000 }),
+      }),
+    )
+  })
+})
 
 describe('getGroupExpenses', () => {
   it('copies the documents of a recurring expense to the next occurrence instead of moving them', async () => {

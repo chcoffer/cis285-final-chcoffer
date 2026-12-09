@@ -1,0 +1,119 @@
+@startuml data-model
+title Existing Prisma Data Model
+
+enum SplitMode {
+  EVENLY
+  BY_SHARES
+  BY_PERCENTAGE
+  BY_AMOUNT
+}
+
+enum RecurrenceRule {
+  NONE
+  DAILY
+  WEEKLY
+  MONTHLY
+  YEARLY
+}
+
+enum ActivityType {
+  UPDATE_GROUP
+  CREATE_EXPENSE
+  UPDATE_EXPENSE
+  DELETE_EXPENSE
+  SCHEDULE_GROUP_DELETION
+  RESTORE_GROUP
+}
+
+class Group {
+  id: String
+  name: String
+  information: String?
+  currency: String
+  currencyCode: String?
+  createdAt: DateTime
+  deleteAt: DateTime?
+}
+
+class Participant {
+  id: String
+  name: String
+  groupId: String
+}
+
+class Category {
+  id: Int
+  grouping: String
+  name: String
+}
+
+class Expense {
+  id: String
+  expenseDate: DateTime
+  title: String
+  categoryId: Int
+  amount: Int
+  originalAmount: Int?
+  originalCurrency: String?
+  conversionRate: Decimal?
+  paidById: String
+  groupId: String
+  isReimbursement: Boolean
+  splitMode: SplitMode
+  createdAt: DateTime
+  notes: String?
+  recurrenceRule: RecurrenceRule?
+  recurringExpenseLinkId: String?
+}
+
+class ExpensePaidFor {
+  expenseId: String
+  participantId: String
+  shares: Int
+}
+
+class ExpenseDocument {
+  id: String
+  url: String
+  width: Int
+  height: Int
+  expenseId: String?
+}
+
+class RecurringExpenseLink {
+  id: String
+  groupId: String
+  currentFrameExpenseId: String
+  nextExpenseCreatedAt: DateTime?
+  nextExpenseDate: DateTime
+  anchorDay: Int?
+}
+
+class Activity {
+  id: String
+  groupId: String
+  time: DateTime
+  activityType: ActivityType
+  participantId: String?
+  expenseId: String?
+  data: String?
+}
+
+Group "1" -- "0..*" Participant : has
+Group "1" -- "0..*" Expense : has
+Group "1" -- "0..*" Activity : has
+
+Participant "1" -- "0..*" Expense : pays
+Participant "1" -- "0..*" ExpensePaidFor : appears in
+Expense "1" -- "0..*" ExpensePaidFor : splits among
+
+Category "1" -- "0..*" Expense : categorizes
+Expense "1" -- "0..*" ExpenseDocument : has
+Expense "1" -- "0..1" RecurringExpenseLink : starts
+RecurringExpenseLink "1" -- "1" Expense : links current frame
+
+Expense --> SplitMode
+Expense --> RecurrenceRule
+Activity --> ActivityType
+
+@enduml

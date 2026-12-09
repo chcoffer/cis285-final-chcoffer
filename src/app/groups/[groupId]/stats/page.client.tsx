@@ -2,11 +2,13 @@
 
 import { useCurrentGroup } from '@/app/groups/[groupId]/current-group-context'
 import { CategoryBreakdown } from '@/app/groups/[groupId]/stats/category-breakdown'
+import { MonthlyBudgetCard } from '@/app/groups/[groupId]/stats/monthly-budget-card'
 import { MonthlySpending } from '@/app/groups/[groupId]/stats/monthly-spending'
 import { ParticipantSpendingStats } from '@/app/groups/[groupId]/stats/participant-spending'
 import { RecurringSpendingStats } from '@/app/groups/[groupId]/stats/recurring-spending'
 import { SpendingOverTime } from '@/app/groups/[groupId]/stats/spending-over-time'
 import {
+  getLocalMonthKey,
   resolveStatsRange,
   StatsPeriod,
   StatsRange,
@@ -37,12 +39,14 @@ export function TotalsPageClient() {
   const [period, setPeriod] = useState<StatsPeriod>('all')
   const [customRange, setCustomRange] = useState<StatsRange>({})
   const range = resolveStatsRange(period, customRange)
+  const month = getLocalMonthKey()
 
   const { data } = trpc.groups.stats.overview.useQuery({
     groupId,
     participantId,
     from: range.from,
     to: range.to,
+    month,
   })
 
   const currency = group ? getCurrencyFromGroup(group) : undefined
@@ -54,6 +58,12 @@ export function TotalsPageClient() {
         customRange={customRange}
         onPeriodChange={setPeriod}
         onCustomRangeChange={setCustomRange}
+      />
+      <MonthlyBudgetCard
+        groupId={groupId}
+        monthlyBudgetAmount={data?.monthlyBudgetAmount}
+        monthlySpending={data?.monthlySpending}
+        currency={currency}
       />
       <SummaryStats summary={data?.summary} currency={currency} />
       <Card className="mb-4">

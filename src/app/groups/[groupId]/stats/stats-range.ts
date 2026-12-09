@@ -17,6 +17,10 @@ function toDateString(date: Date): string {
   return `${year}-${month}-${day}`
 }
 
+export function getLocalMonthKey(date = new Date()): string {
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`
+}
+
 /**
  * Resolves a named period into an inclusive `{ from, to }` range of
  * `YYYY-MM-DD` dates, computed from the user's local "today". `all` returns an
